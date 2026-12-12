@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client"
+  output   = "src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ListingTier {
+  FREE
+  PAID
+  FEATURED
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role            @default(CUSTOMER)
+  createdAt    DateTime        @default(now())
+  provider     ProviderProfile?
+  requests     ServiceRequest[]
+}
+
+model Category {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  slug        String            @unique
+  description String?
+  icon        String?
+  providers   ProviderProfile[]
+  createdAt   DateTime          @default(now())
+}
+
+model ProviderProfile {
+  id            String           @id @default(cuid())
+  userId        String           @unique
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName  String
+  description   String
+  categoryId    String
+  category      Category         @relation(fields: [categoryId], references: [id])
+  area          String
+  city          String
+  phone         String
+  whatsapp      String?
+  priceRange    String?
+  photos        String           @default("[]")
+  verified      Boolean          @default(false)
+  featured      Boolean          @default(false)
+  tier          ListingTier      @default(FREE)
+  paidUntil     DateTime?
+  approved      Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  requests      ServiceRequest[]
+  reviews       Review[]
+  payments      ListingPayment[]
+}
+
+model ServiceRequest {
+  id               String         @id @default(cuid())
+  customerId       String?
+  customer         User?          @relation(fields: [customerId], references: [id])
+  customerName     String
+  customerPhone    String
+  providerId       String
+  provider         ProviderProfile @relation(fields: [providerId], references: [id])
+  serviceDesc      String
+  preferredDate    String?
+  area             String
+  paymentMethod    String         @default("COD")
+  status           RequestStatus  @default(PENDING)
+  notes            String?
+  createdAt        DateTime       @default(now())
+}
+
+model Review {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  authorName String
+  rating     Int
+  comment    String?
+  createdAt  DateTime        @default(now())
+}
+
+model ListingPayment {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  amount     Int
+  method     String
+  reference  String?
+  status     String          @default("PENDING")
+  createdAt  DateTime        @default(now())
+}
